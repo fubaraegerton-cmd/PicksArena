@@ -18,7 +18,7 @@ function applyTheme(pref: ThemePref) {
   else root.dataset.theme = pref;
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-    m.setAttribute('content', dark ? '#0f0f0f' : '#f4f2ec');
+    m.setAttribute('content', dark ? '#07120c' : '#f3f7f4');
     m.removeAttribute('media');
   });
 }
