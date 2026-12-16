@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | Mazigan Group</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/admin/admin.css">
+</head>
+<body>
+
+<!-- sign in -->
+<section id="login" class="login" hidden>
+ <form class="lcard" id="lform">
+  <div class="brand"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 38L14 2h7L9 38z" fill="#e8a72a"/><path d="M23 2h7l5 15 5-15h7l3 36h-7l-1-20-5 15h-4l-5-15-2 20h-7z" fill="currentColor"/></svg><span>MAZIGAN GROUP<small>Website admin</small></span></div>
+  <div id="setup" class="note" hidden></div>
+  <label>Admin password<input id="pw" type="password" autocomplete="current-password" required></label>
+  <button class="b b-gold" type="submit">Sign in</button>
+  <p class="err" id="lerr" role="alert"></p>
+ </form>
+</section>
+
+<!-- dashboard -->
+<div id="app" class="app" hidden>
+ <header class="top">
+  <button class="ib menu" id="menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <div class="brand sm"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 38L14 2h7L9 38z" fill="#e8a72a"/><path d="M23 2h7l5 15 5-15h7l3 36h-7l-1-20-5 15h-4l-5-15-2 20h-7z" fill="currentColor"/></svg><span>Website admin</span></div>
+  <span class="state" id="state">All changes published</span>
+  <div class="tact">
+   <a class="b b-line" id="viewlive" href="/" target="_blank" rel="noopener">View live site</a>
+   <button class="b b-gold" id="publish" disabled>Publish changes</button>
+   <button class="b b-ghost" id="logout">Sign out</button>
+  </div>
+ </header>
+ <aside class="side" id="side"></aside>
+ <main class="work" id="work"></main>
+</div>
+
+<!-- modal shell -->
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+ <header><h2 id="mtitle"></h2><button class="ib" id="mclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+ <div class="mbody" id="mbody"></div>
+ <footer id="mfoot"></footer>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="/assets/admin/admin.js"></script>
+</body>
+</html>
