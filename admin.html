@@ -12,13 +12,18 @@
 </head>
 <body>
 
-<!-- sign in -->
+<!-- sign in / create account -->
 <section id="login" class="login" hidden>
- <form class="lcard" id="lform">
+ <form class="lcard" id="lform" novalidate>
   <div class="brand"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 38L14 2h7L9 38z" fill="#e8a72a"/><path d="M23 2h7l5 15 5-15h7l3 36h-7l-1-20-5 15h-4l-5-15-2 20h-7z" fill="currentColor"/></svg><span>MAZIGAN GROUP<small>Website admin</small></span></div>
+  <div><h2 id="ltitle">Sign in</h2><p class="hint" id="lsub"></p></div>
   <div id="setup" class="note" hidden></div>
-  <label>Admin password<input id="pw" type="password" autocomplete="current-password" required></label>
-  <button class="b b-gold" type="submit">Sign in</button>
+  <label data-f="code" hidden>Setup code<input id="f-code" autocomplete="off" spellcheck="false" placeholder="MZ-XXXX-XXXX-XXXX"></label>
+  <label data-f="name" hidden>Your name<input id="f-name" autocomplete="name"></label>
+  <label data-f="email">Email address<input id="f-email" type="email" autocomplete="email"></label>
+  <label data-f="password">Password<input id="f-password" type="password" autocomplete="current-password"><small data-f="pwhint" hidden>At least 10 characters.</small></label>
+  <label data-f="confirm" hidden>Type the password again<input id="f-confirm" type="password" autocomplete="new-password"></label>
+  <button class="b b-gold" type="submit" id="lbtn">Sign in</button>
   <p class="err" id="lerr" role="alert"></p>
  </form>
 </section>

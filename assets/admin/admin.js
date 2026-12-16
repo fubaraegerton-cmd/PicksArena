@@ -19,6 +19,7 @@ const ic = {
   desk: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
   tab: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>',
   mob: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+  team: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
 };
 
@@ -33,7 +34,7 @@ let saved = null, draft = null, view = { name: 'page', page: 'index' }, media = 
 async function api(path, opts = {}) {
   const r = await fetch(path, { credentials: 'same-origin', ...opts, headers: { 'content-type': 'application/json', ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('Please sign in again.'); }
+  if (r.status === 401 && !/^\/api\/(login|setup|accept)/.test(path)) { showLogin({}); throw new Error('Please sign in again.'); }
   if (!r.ok) throw new Error(j.error || 'Something went wrong.');
   return j;
 }
@@ -52,36 +53,80 @@ function pg(pid) { const p = draft.pages[pid] ||= {}; p.t ||= {}; p.i ||= {}; p.
 function customBySlug(slug) { return draft.custom.find(c => c.slug === slug); }
 function sectionsFor(page) { return page.startsWith('p/') ? (customBySlug(page.slice(2)) || { sections: [] }).sections ||= [] : pg(page).sections; }
 
-/* ---------- auth ---------- */
+/* ---------- accounts ---------- */
+let me = null;
+const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 async function boot() {
-  let me;
-  try { me = await api('/api/me'); } catch (e) { me = { admin: false }; }
-  if (!me.admin) return showLogin(me);
+  let info;
+  try { info = await api('/api/me'); } catch (e) { info = { admin: false }; }
+  if (!info.admin) return showLogin(info);
+  me = info.user;
+  history.replaceState(null, '', location.pathname);
   $('#login').hidden = true; $('#app').hidden = false;
+  $('#logout').textContent = initials(me.name); $('#logout').title = me.name + ' (' + me.email + ')';
   try { saved = norm(await api('/api/content?fresh=1')); } catch (e) { saved = norm(); toast(e.message, true); }
+  delete saved.updatedAt; delete saved.updatedBy;
   draft = clone(saved);
-  if (!me.storage) toast('Storage is not connected yet: changes cannot be published.', true);
   renderSide(); go(view); touch(false);
 }
-function showLogin(me = {}) {
-  $('#app').hidden = true; $('#login').hidden = false;
-  const s = $('#setup'); const steps = [];
-  if (me.passwordSet === false) steps.push('In Vercel, open the <b>mazigan-group</b> project → <b>Settings</b> → <b>Environment Variables</b>. Add <b>ADMIN_PASSWORD</b> with a password of your choice, then redeploy.');
-  if (me.storage === false) steps.push('Connect a Blob store to the project (Vercel → <b>Storage</b>).');
-  s.hidden = !steps.length; s.innerHTML = steps.length ? '<b>Finish setup first:</b><ol>' + steps.map(x => `<li>${x}</li>`).join('') + '</ol>' : '';
-  setTimeout(() => $('#pw').focus(), 50);
+let mode = 'login', inviteToken = '';
+function setMode(m, info = {}) {
+  mode = m;
+  const show = { code: m === 'setup', name: m !== 'login', email: true, password: true, confirm: m !== 'login', pwhint: m !== 'login' };
+  $$('#lform [data-f]').forEach(el => el.hidden = !show[el.dataset.f]);
+  $('#f-password').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('#ltitle').textContent = m === 'setup' ? 'Create the owner account' : m === 'invite' ? 'Join the Mazigan admin team' : 'Sign in';
+  $('#lsub').textContent = m === 'setup' ? 'This is the first account. Enter the setup code you were given, then choose your email and password.'
+    : m === 'invite' ? (info.invitedBy ? `${info.invitedBy} invited you. ` : '') + 'Choose your name, email and password.' : 'Use the email and password of your admin account.';
+  $('#lbtn').textContent = m === 'login' ? 'Sign in' : 'Create account';
+  const s = $('#setup'); s.hidden = !info.note; s.innerHTML = info.note || '';
+}
+async function showLogin(info = {}) {
+  $('#app').hidden = true; $('#login').hidden = false; $('#lerr').textContent = '';
+  inviteToken = (location.hash.match(/invite=([\w-]+)/) || [])[1] || '';
+  if (info.storage === false) setMode('login', { note: '<b>Storage is not connected yet.</b> Connect a Blob store to this project in Vercel.' });
+  else if (info.setupNeeded) setMode('setup', { note: info.setupCodeSet ? '' : '<b>No setup code is set on this site yet.</b> Ask your web developer for it.' });
+  else if (inviteToken) {
+    const r = await api('/api/accept?token=' + encodeURIComponent(inviteToken)).catch(() => ({ valid: false }));
+    if (r.valid) setMode('invite', r); else { setMode('login', { note: 'This invite link has expired or was already used. Ask an admin for a new one, or sign in below.' }); inviteToken = ''; }
+  } else setMode('login');
+  setTimeout(() => $(mode === 'setup' ? '#f-code' : mode === 'invite' ? '#f-name' : '#f-email').focus(), 50);
 }
 $('#lform').addEventListener('submit', async e => {
-  e.preventDefault(); $('#lerr').textContent = '';
-  const b = e.submitter; b.disabled = true;
-  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) }); $('#pw').value = ''; boot(); }
-  catch (err) { $('#lerr').textContent = err.message; }
-  b.disabled = false;
+  e.preventDefault(); const err = $('#lerr'); err.textContent = '';
+  const v = id => $('#f-' + id).value;
+  if (mode !== 'login') {
+    if (!v('name').trim()) return err.textContent = 'Enter your name.';
+    if (v('password').length < 10) return err.textContent = 'Use a password of at least 10 characters.';
+    if (v('password') !== v('confirm')) return err.textContent = 'The two passwords do not match.';
+  }
+  const btn = $('#lbtn'); btn.disabled = true;
+  try {
+    if (mode === 'login') await api('/api/login', { method: 'POST', body: JSON.stringify({ email: v('email'), password: v('password') }) });
+    else if (mode === 'setup') await api('/api/setup', { method: 'POST', body: JSON.stringify({ code: v('code'), name: v('name'), email: v('email'), password: v('password') }) });
+    else await api('/api/accept', { method: 'POST', body: JSON.stringify({ token: inviteToken, name: v('name'), email: v('email'), password: v('password') }) });
+    $$('#lform input').forEach(i => i.value = '');
+    boot();
+  } catch (x) { err.textContent = x.message; }
+  btn.disabled = false;
 });
-$('#logout').onclick = async () => { if (!dirty() && !confirm('Sign out of the dashboard?')) return; if (dirty() && !confirm('You have changes that are not published. Sign out anyway?')) return; await api('/api/logout', { method: 'POST' }).catch(() => {}); location.reload(); };
+$('#logout').onclick = e => {
+  e.stopPropagation();
+  let m = $('#acct'); if (m) return m.remove();
+  m = document.createElement('div'); m.id = 'acct'; m.className = 'acct';
+  m.innerHTML = `<b>${esc(me.name)}</b><small>${esc(me.email)} · ${me.role === 'owner' ? 'Owner' : 'Admin'}</small><button data-a="team">Team & my account</button><button data-a="out">Sign out</button>`;
+  document.body.appendChild(m);
+  m.onclick = async ev => {
+    const a = ev.target.closest('button'); if (!a) return; m.remove();
+    if (a.dataset.a === 'team') return go({ name: 'team' });
+    if (dirty() && !confirm('You have changes that are not published. Sign out anyway?')) return;
+    await api('/api/logout', { method: 'POST' }).catch(() => {}); location.reload();
+  };
+};
+document.addEventListener('click', e => { const m = $('#acct'); if (m && !m.contains(e.target)) m.remove(); });
 $('#publish').onclick = async () => {
   const b = $('#publish'); b.disabled = true; const st = $('#state'); st.textContent = 'Publishing…'; st.className = 'state busy';
-  try { await api('/api/content', { method: 'PUT', body: JSON.stringify(draft) }); saved = clone(draft); toast('Published. The live site updates within a few seconds.'); }
+  try { await api('/api/content', { method: 'PUT', body: JSON.stringify(draft) }); saved = clone(draft); toast(`Published by ${me.name}. The live site updates within a few seconds.`); }
   catch (e) { toast(e.message, true); }
   touch(false);
 };
@@ -103,6 +148,7 @@ function renderSide() {
    ${nv({ name: 'contact' }, 'Contact details & social', ic.phone)}
    ${nv({ name: 'media' }, 'Photos & videos', ic.img)}
    ${nv({ name: 'backups' }, 'Backups & history', ic.clock)}
+   ${nv({ name: 'team' }, 'Team & admins', ic.team)}
    <div class="foot">Mazigan Group · Website admin</div>`;
   $$('.tabs button').forEach(t => { t.classList.toggle('on', t.dataset.tab === view.name || (t.dataset.tab === 'page' && view.name === 'page')); t.onclick = () => go(t.dataset.tab === 'page' ? { name: 'page', page: view.page && view.name === 'page' ? view.page : 'index' } : { name: t.dataset.tab }); });
   $$('#side button.nv[data-v]').forEach(b => {
@@ -121,6 +167,7 @@ function go(v) {
   if (v.name === 'contact') return contactView(w);
   if (v.name === 'media') return mediaView(w);
   if (v.name === 'backups') return backupsView(w);
+  if (v.name === 'team') return teamView(w);
 }
 
 let frame = null;
@@ -402,6 +449,44 @@ async function backupsView(w) {
       touch(false); renderSide(); toast('Version loaded. Check the pages, then press Publish changes.');
     });
   } catch (e) { $('#bl').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ---------- team & my account ---------- */
+async function teamView(w) {
+  w.innerHTML = `<div class="pane"><h1>Team & admins</h1><p class="lead">Up to 3 people can manage the website. Each person signs in with their own email and password.</p><div id="tm"><div class="empty">Loading…</div></div></div>`;
+  let t;
+  const draw = () => {
+    const seats = t.users.length + t.invites.length, owner = t.me.role === 'owner';
+    $('#tm').innerHTML = `
+     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Admins (${t.users.length} of ${t.max})</h2>
+       <button class="b b-gold" id="inv" ${seats >= t.max ? 'disabled title="The team is full"' : ''}>${ic.plus} Invite an admin</button></div>
+       <div id="newlink"></div>
+       <div class="list" style="margin-top:14px">${t.users.map(u => `<div class="li"><span class="avatar sm">${esc(initials(u.name))}</span><div class="grow"><b>${esc(u.name)}</b>${u.id === t.me.id ? ' <span class="tag">You</span>' : ''} <span class="tag">${u.role === 'owner' ? 'Owner' : 'Admin'}</span><small>${esc(u.email)} · last signed in ${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : 'never'}</small></div>
+         ${owner && u.role !== 'owner' ? `<button class="b b-red b-sm" data-rm="${u.id}">Remove</button>` : ''}</div>`).join('')}
+       ${t.invites.map(i => `<div class="li"><span class="avatar sm ghost">?</span><div class="grow"><b>Invite waiting to be used</b><small>Created by ${esc(i.byName)} · expires ${new Date(i.expires).toLocaleDateString()}</small></div><button class="b b-line b-sm" data-cx="${i.id}">Cancel invite</button></div>`).join('')}</div></div>
+     <div class="card"><h2>My account</h2><div class="grid2"><label>Your name<input id="my-name" value="${esc(t.me.name)}"></label><label>Email<input value="${esc(t.me.email)}" disabled></label></div>
+       <div class="row" style="margin-top:12px"><button class="b b-line" id="saveName">Save name</button></div></div>
+     <div class="card"><h2>Change my password</h2><div class="grid2"><label>Current password<input id="pw-cur" type="password" autocomplete="current-password"></label><label>New password<input id="pw-new" type="password" autocomplete="new-password"><small>At least 10 characters. This signs you out on your other devices.</small></label></div>
+       <div class="row" style="margin-top:12px"><button class="b b-navy" id="savePw">Change password</button></div></div>`;
+    $('#inv').onclick = async () => {
+      try {
+        const r = await api('/api/team', { method: 'POST', body: JSON.stringify({ action: 'invite' }) });
+        t = r; draw();
+        const link = `${location.origin}/admin#invite=${r.token}`;
+        $('#newlink').innerHTML = `<div class="note" style="margin-top:14px"><b>Send this link to the new admin.</b> It works once and expires in 7 days. For safety it is only shown now.<div class="row" style="margin-top:10px"><input id="lnk" value="${esc(link)}" readonly style="flex:1"><button class="b b-navy b-sm" id="cp">Copy link</button></div></div>`;
+        $('#cp').onclick = async () => { await navigator.clipboard.writeText(link).catch(() => { $('#lnk').select(); document.execCommand('copy'); }); toast('Invite link copied'); };
+      } catch (e) { toast(e.message, true); }
+    };
+    $$('[data-rm]').forEach(b => b.onclick = async () => {
+      const u = t.users.find(x => x.id === b.dataset.rm);
+      if (!confirm(`Remove ${u.name}? They will be signed out and cannot sign in again.`)) return;
+      try { t = await api('/api/team', { method: 'POST', body: JSON.stringify({ action: 'remove', id: u.id }) }); draw(); toast(u.name + ' removed'); } catch (e) { toast(e.message, true); }
+    });
+    $$('[data-cx]').forEach(b => b.onclick = async () => { try { t = await api('/api/team', { method: 'POST', body: JSON.stringify({ action: 'cancel-invite', id: b.dataset.cx }) }); draw(); toast('Invite cancelled'); } catch (e) { toast(e.message, true); } });
+    $('#saveName').onclick = async () => { try { t = await api('/api/team', { method: 'POST', body: JSON.stringify({ action: 'profile', name: $('#my-name').value }) }); me = t.me; $('#logout').textContent = initials(me.name); draw(); toast('Name saved'); } catch (e) { toast(e.message, true); } };
+    $('#savePw').onclick = async () => { try { t = await api('/api/team', { method: 'POST', body: JSON.stringify({ action: 'password', current: $('#pw-cur').value, next: $('#pw-new').value }) }); draw(); toast('Password changed'); } catch (e) { toast(e.message, true); } };
+  };
+  try { t = await api('/api/team'); draw(); } catch (e) { $('#tm').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
 boot();

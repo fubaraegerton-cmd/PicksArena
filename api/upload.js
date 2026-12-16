@@ -1,10 +1,10 @@
 // Issues one-time upload tokens so the dashboard can send photos and videos straight to Blob storage.
 import { handleUpload } from '@vercel/blob/client';
-import { isAdmin } from './_lib.js';
+import { currentUser } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const body = req.body || {};
-  if (body.type === 'blob.generate-client-token' && !isAdmin(req)) return res.status(401).json({ error: 'Please sign in again.' });
+  if (body.type === 'blob.generate-client-token' && !(await currentUser(req))) return res.status(401).json({ error: 'Please sign in again.' });
   try {
     const out = await handleUpload({
       body, request: req,

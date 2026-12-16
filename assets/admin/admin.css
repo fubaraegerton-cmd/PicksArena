@@ -238,3 +238,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .side summary:hover .nv{background:rgba(255,255,255,.04)}
 .side details[open] summary svg.chev{transform:rotate(90deg)}
 .tact{gap:10px}
+.acct{position:fixed;top:56px;right:12px;z-index:60;width:250px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 40px rgba(16,24,40,.18);padding:12px;display:grid;gap:2px;animation:up .2s var(--ease)}
+.acct b{font-size:14.5px}.acct small{color:var(--mute);font-size:12.5px;margin-bottom:8px;overflow-wrap:anywhere}
+.acct button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:5px;cursor:pointer;font:500 14px Inter,sans-serif;color:#1f2937}
+.acct button:hover{background:var(--bg)}
+.avatar.sm{width:36px;height:36px;cursor:default;flex:none}.avatar.ghost{background:#e5e1d6;color:#6b7280}
+.lcard h2{margin:0;font-size:19px}.lcard .hint{margin:4px 0 0}
