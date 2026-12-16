@@ -1,6 +1,6 @@
 // Shared helpers: admin session cookie + content storage in Vercel Blob.
 import crypto from 'node:crypto';
-import { put, head, list } from '@vercel/blob';
+import { put, head, list, BlobNotFoundError } from '@vercel/blob';
 
 const COOKIE = 'mz_admin';
 const WEEK = 7 * 24 * 3600;
@@ -53,7 +53,7 @@ export async function readContent() {
     if (!r.ok) return EMPTY;
     return { ...EMPTY, ...(await r.json()) };
   } catch (e) {
-    if (e && /not.?found/i.test(e.name + e.message)) return EMPTY;
+    if (e instanceof BlobNotFoundError || (e && /not.?found|does not exist/i.test(String(e.name) + ' ' + e.message))) return EMPTY;
     throw e;
   }
 }
