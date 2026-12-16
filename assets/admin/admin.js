@@ -78,7 +78,7 @@ $('#lform').addEventListener('submit', async e => {
   catch (err) { $('#lerr').textContent = err.message; }
   b.disabled = false;
 });
-$('#logout').onclick = async () => { if (dirty() && !confirm('You have changes that are not published. Sign out anyway?')) return; await api('/api/logout', { method: 'POST' }).catch(() => {}); location.reload(); };
+$('#logout').onclick = async () => { if (!dirty() && !confirm('Sign out of the dashboard?')) return; if (dirty() && !confirm('You have changes that are not published. Sign out anyway?')) return; await api('/api/logout', { method: 'POST' }).catch(() => {}); location.reload(); };
 $('#publish').onclick = async () => {
   const b = $('#publish'); b.disabled = true; const st = $('#state'); st.textContent = 'Publishing…'; st.className = 'state busy';
   try { await api('/api/content', { method: 'PUT', body: JSON.stringify(draft) }); saved = clone(draft); toast('Published. The live site updates within a few seconds.'); }
@@ -93,16 +93,18 @@ function renderSide() {
   const nv = (v, label, icon = ic.page, extra = '') => `<button class="nv" data-v='${esc(JSON.stringify(v))}'>${icon}<span>${esc(label)}</span>${extra}</button>`;
   const edited = pid => { const p = draft.pages[pid]; return p && (Object.keys(p.t || {}).length + Object.keys(p.i || {}).length + Object.keys(p.l || {}).length + (p.hide || []).length + (p.sections || []).length) ? '<i class="dot" title="Has changes"></i>' : ''; };
   $('#side').innerHTML = `
+   <button class="b b-gold new" id="newpage">${ic.plus} New page</button>
    <h4>Website pages</h4>${MAIN.map(([k, l]) => nv({ name: 'page', page: k }, l, ic.page, edited(k))).join('')}
-   <details ${String(view.page || '').startsWith('divisions/') ? 'open' : ''}><summary class="nv"><button class="nv" tabindex="-1">${ic.chev}<span>Division pages (14)</span></button></summary><div class="sub">
+   <details ${String(view.page || '').startsWith('divisions/') ? 'open' : ''}><summary><span class="nv" style="display:flex">${ic.chev}<span>Division pages (14)</span></span></summary><div class="sub">
    ${DIVS.map(([k, l]) => nv({ name: 'page', page: k }, l.split(',')[0], '', edited(k))).join('')}</div></details>
    <h4>Your new pages</h4>
-   ${draft.custom.map(c => nv({ name: 'page', page: 'p/' + c.slug }, c.title, ic.page)).join('') || '<p class="hint" style="margin:0 10px;color:#8ea3c8">No new pages yet.</p>'}
-   <button class="b b-gold b-sm new" id="newpage">${ic.plus} Create a new page</button>
+   ${draft.custom.map(c => nv({ name: 'page', page: 'p/' + c.slug }, c.title, ic.page)).join('') || '<p class="hint-side">No new pages yet.</p>'}
    <h4>Settings</h4>
    ${nv({ name: 'contact' }, 'Contact details & social', ic.phone)}
    ${nv({ name: 'media' }, 'Photos & videos', ic.img)}
-   ${nv({ name: 'backups' }, 'Backups & history', ic.clock)}`;
+   ${nv({ name: 'backups' }, 'Backups & history', ic.clock)}
+   <div class="foot">Mazigan Group · Website admin</div>`;
+  $$('.tabs button').forEach(t => { t.classList.toggle('on', t.dataset.tab === view.name || (t.dataset.tab === 'page' && view.name === 'page')); t.onclick = () => go(t.dataset.tab === 'page' ? { name: 'page', page: view.page && view.name === 'page' ? view.page : 'index' } : { name: t.dataset.tab }); });
   $$('#side button.nv[data-v]').forEach(b => {
     const v = JSON.parse(b.dataset.v);
     if (v.name === view.name && (v.page || '') === (view.page || '')) b.classList.add('on');

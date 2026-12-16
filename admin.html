@@ -7,7 +7,7 @@
 <title>Admin | Mazigan Group</title>
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/admin/admin.css">
 </head>
 <body>
@@ -27,12 +27,13 @@
 <div id="app" class="app" hidden>
  <header class="top">
   <button class="ib menu" id="menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand sm"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 38L14 2h7L9 38z" fill="#e8a72a"/><path d="M23 2h7l5 15 5-15h7l3 36h-7l-1-20-5 15h-4l-5-15-2 20h-7z" fill="currentColor"/></svg><span>Website admin</span></div>
-  <span class="state" id="state">All changes published</span>
+  <div class="brand sm"><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M2 38L14 2h7L9 38z" fill="#e8a72a"/><path d="M23 2h7l5 15 5-15h7l3 36h-7l-1-20-5 15h-4l-5-15-2 20h-7z" fill="currentColor"/></svg><span>Mazigan Admin</span></div>
+  <nav class="tabs" aria-label="Sections"><button data-tab="page">Pages</button><button data-tab="media">Photos &amp; videos</button><button data-tab="contact">Contact</button></nav>
   <div class="tact">
+   <span class="state" id="state">All changes published</span>
    <a class="b b-line" id="viewlive" href="/" target="_blank" rel="noopener">View live site</a>
-   <button class="b b-gold" id="publish" disabled>Publish changes</button>
-   <button class="b b-ghost" id="logout">Sign out</button>
+   <button class="b b-gold" id="publish" disabled>Publish</button>
+   <button class="avatar" id="logout" title="Sign out" aria-label="Sign out">M</button>
   </div>
  </header>
  <aside class="side" id="side"></aside>

@@ -188,7 +188,7 @@ html.mz-wait main,html.mz-wait footer.site{visibility:hidden}
 .mz-editing .mz-rv{opacity:1;transform:none}
 .mz-bar{position:absolute;top:10px;right:10px;z-index:40;display:flex;gap:6px;opacity:0;transition:opacity .2s}
 main>*:hover>.mz-bar{opacity:1}
-.mz-bar button,.mz-addend button{font:700 12.5px Montserrat,sans-serif;border:0;border-radius:999px;padding:8px 13px;background:#16213a;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.mz-bar button,.mz-addend button{font:600 12.5px Inter,Montserrat,sans-serif;border:0;border-radius:5px;padding:8px 13px;background:#0b1730;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .mz-bar button:hover{background:var(--blue)}.mz-bar .mz-danger:hover{background:#b3261e}
 .mz-addend{padding:28px 0 40px;display:flex;justify-content:center}
 .mz-addend button{padding:16px 26px;font-size:14px;background:#fff;color:var(--navy);border:2px dashed var(--gold);box-shadow:none}
