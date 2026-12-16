@@ -1,5 +1,5 @@
 /* Mazigan Group website admin */
-import { upload } from './blob-client.js';
+import { upload } from './blob-client.js?v=1797462029';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
